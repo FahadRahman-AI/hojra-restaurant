@@ -133,18 +133,18 @@ export default function Hero({ onReserve }: { onReserve: () => void }) {
 
   return (
     <section id="top" ref={sectionRef} className="relative" style={{ height: "210vh" }} aria-label="Introduction">
-      <div className="sticky top-0 flex h-[100svh] min-h-[640px] flex-col overflow-hidden">
+      <div className="parchment sticky top-0 flex h-[100svh] min-h-[640px] flex-col overflow-hidden">
         {/* 3D stage */}
         <div
           ref={stageRef}
-          className="absolute inset-x-0 bottom-[150px] top-[46%] md:bottom-[100px] lg:left-[40%] lg:top-[68px]"
+          className="absolute inset-x-0 bottom-[150px] top-[46%] z-[1] md:bottom-[100px] lg:left-[40%] lg:top-[68px]"
           aria-hidden="true"
         >
           <canvas ref={canvasRef} className="block h-full w-full" style={{ opacity: 0 }} />
         </div>
 
         {/* Copy */}
-        <div className="relative mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-4 pt-[100px] md:px-8 md:pt-[120px]">
+        <div className="relative z-[1] mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-4 pt-[100px] md:px-8 md:pt-[120px]">
           <div ref={copyRef} className="max-w-[600px]">
             <div className="hero-fade mb-6 flex flex-wrap gap-2">
               <span className="pill"><span className="dot" />Hall Green, Birmingham</span>
@@ -165,7 +165,7 @@ export default function Hero({ onReserve }: { onReserve: () => void }) {
         </div>
 
         {/* Segmented quick-action bar */}
-        <div className="hero-fade relative mx-auto w-full max-w-[1320px] px-4 pb-4 md:px-8 md:pb-6">
+        <div className="hero-fade relative z-[1] mx-auto w-full max-w-[1320px] px-4 pb-4 md:px-8 md:pb-6">
           <div className="grid grid-cols-2 overflow-hidden rounded-[20px] border border-[var(--color-line)] bg-white/80 backdrop-blur-md md:grid-cols-[1fr_1fr_1fr_auto]">
             {quick.map((q, i) => (
               <div
