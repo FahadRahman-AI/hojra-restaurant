@@ -1,4 +1,4 @@
-import type { MenuCategory, DiningRoom, PressQuote } from "@/types";
+import type { DiningRoom, PressQuote } from "@/types";
 
 /* ─── Business information ─────────────────────────────────────── */
 export const businessInfo = {
@@ -20,137 +20,38 @@ export const businessInfo = {
   serviceCharge: "A discretionary service charge of 12.5% applies.",
 };
 
-/* ─── On-page teaser menu (real highlights) ────────────────────── */
-export const menuCategories: MenuCategory[] = [
-  {
-    id: "starters",
-    label: "Starters",
-    subtitle: "To begin",
-    dishes: [
-      {
-        name: "Chicken Samosa",
-        description: "2 pcs. Triangular pastry parcels filled with spiced minced chicken",
-        price: "£6.49",
-      },
-      {
-        name: "Vegetable Samosa",
-        description: "2 pcs. Triangular pastry parcels filled with spiced mixed vegetables",
-        price: "£6.49",
-        dietary: ["V"],
-      },
-      {
-        name: "Hummus",
-        description: "Topped with olive oil & fresh herbs with seasoning",
-        price: "£5.99",
-        dietary: ["V"],
-      },
-      {
-        name: "Chicken Corn Soup",
-        description: "Soup made with chicken, corn and eggs & spice sauce",
-        price: "£5.99",
-      },
-      {
-        name: "Afghan Salad",
-        description: "Tomatoes, cucumber, lemon juice, herbs, cabbage, pomegranate",
-        price: "£4.99",
-        dietary: ["V"],
-      },
-    ],
-  },
-  {
-    id: "mains",
-    label: "Afghan Mains",
-    subtitle: "Afghan specialities",
-    dishes: [
-      {
-        name: "Qabli Pilau (Lamb)",
-        description: "Afghan-style pilau with lamb, raisins and carrots, topped with almond and nuts",
-        price: "£16.99",
-        tag: "Signature",
-      },
-      {
-        name: "Chinmak Afghan Style",
-        description: "Lamb slow-cooked in clay or copper",
-        price: "£16.99",
-      },
-      {
-        name: "Lamb Dorak",
-        description: "Lamb pilau, garnished and cooked with salad and herbs",
-        price: "£14.99",
-      },
-      {
-        name: "Marevi Pilaw",
-        description: "Lamb stewed in mixed vegetables, seasoned with saffron and paired with fragrant Afghan rice",
-        price: "£19.99",
-      },
-      {
-        name: "Hojra Special Grilled Sea Bass",
-        description: "Grilled seabass fillet with salad & rice",
-        price: "£18.99",
-        tag: "Signature",
-      },
-    ],
-  },
-  {
-    id: "kebabs",
-    label: "Kebabs & Grills",
-    subtitle: "From the charcoal",
-    dishes: [
-      {
-        name: "Hojra Afghan Kebabs",
-        description: "Lamb tikka, naan, lamb kebab with salad & chutney",
-        price: "£17.99",
-        tag: "Signature",
-      },
-      {
-        name: "Shami Kebab",
-        description: "Minced meat kebabs, fried onions, spices over charcoal",
-        price: "£18.99",
-      },
-      {
-        name: "Lamb Tikka",
-        description: "Marinated lamb tikka with small naan & salad",
-        price: "£15.99",
-      },
-      {
-        name: "Chicken Tikka",
-        description: "Marinated chicken tikka with small naan & salad",
-        price: "£15.99",
-      },
-      {
-        name: "Lamb Chops (5 pcs)",
-        description: "Marinated lamb chops grilled on charcoal",
-        price: "£14.99",
-      },
-    ],
-  },
-];
-
 /* ─── Full menu (complete, shown in the slide-up overlay) ───────── */
 export interface FullMenuItem {
   name: string;
   price: string;
   description?: string;
+  /** "Signature" marks the house highlights */
+  tag?: string;
+  dietary?: ("V" | "VG")[];
 }
 export interface FullMenuSection {
   title: string;
+  /** secondary label shown after the hairline pipe in the parchment menu */
+  subtitle: string;
   items: FullMenuItem[];
 }
 
 export const fullMenu: FullMenuSection[] = [
   {
     title: "Starters",
+    subtitle: "To Begin",
     items: [
       { name: "Chicken Samosa", price: "£6.49", description: "2 Pcs. Triangular Pastry Parcels filled with Spiced Minced Chicken" },
-      { name: "Vegetable Samosa", price: "£6.49", description: "2 Pcs. Triangular Pastry Parcels filled with Spiced Mixed Vegetables" },
-      { name: "Hummus", price: "£5.99", description: "Topped with Olive Oil & Fresh Herbs with seasoning" },
+      { name: "Vegetable Samosa", price: "£6.49", description: "2 Pcs. Triangular Pastry Parcels filled with Spiced Mixed Vegetables", dietary: ["V"] },
+      { name: "Hummus", price: "£5.99", description: "Topped with Olive Oil & Fresh Herbs with seasoning", dietary: ["V"] },
       { name: "Chicken Corn Soup", price: "£5.99", description: "Soup Made with Chicken, Corn and Eggs & Spice Sauce" },
-      { name: "Afghan Salad", price: "£4.99", description: "Tomatoes, Cucumber, Lemon Juice, Herbs, Cabbage, Pomegranate, Caerda Dressing" },
+      { name: "Afghan Salad", price: "£4.99", description: "Tomatoes, Cucumber, Lemon Juice, Herbs, Cabbage, Pomegranate, Caerda Dressing", dietary: ["V"] },
       { name: "Greek Salad", price: "£5.69", description: "Tomatoes, Cucumber, Lemon Juice, Herbs, Cabbage, Pomegranate, Caerda Dressing" },
     ],
   },
   {
     title: "Veg Main Course",
+    subtitle: "From the Garden",
     items: [
       { name: "Bukhare Badejan", price: "£11.99", description: "Fried Badejan With Tomatoes, Spices and topped with Yogurt" },
       { name: "Saket Palak (Spinach)", price: "£11.99", description: "All Served with Naan or Rice. Fresh Sauteed with Spinach, Herbs and Spices" },
@@ -161,9 +62,10 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Afghan Main Course (Afghan Style)",
+    subtitle: "Kabul Kitchen",
     items: [
       { name: "Chinmak Afghan Style", price: "£16.99", description: "Lamb Slow-cooked in Clay or Copper topped" },
-      { name: "Qabli Pilau (Lamb)", price: "£16.99", description: "Afghan Style Pilau with Lamb, Raisins and Carrots Topped with Almond and Nuts" },
+      { name: "Qabli Pilau (Lamb)", price: "£16.99", description: "Afghan Style Pilau with Lamb, Raisins and Carrots Topped with Almond and Nuts", tag: "Signature" },
       { name: "Qauli Pilau (Lamb Shank)", price: "£19.99", description: "Topped with Pilau, Lamb, Garnish-Cooked with Salad" },
       { name: "Lamb Dorak", price: "£14.99", description: "Lamb Pilau, Garnish-Cooked with Salad and Herbs" },
       { name: "Chicken Dorak (Boneless)", price: "£13.99", description: "Braised Chicken with Berry Sauce and Herbs" },
@@ -171,13 +73,14 @@ export const fullMenu: FullMenuSection[] = [
       { name: "Kabul", price: "£15.99", description: "2 Pcs of Fine Ground Lamb/Beef, Marinated in Special Blend of Spices" },
       { name: "Marevi Pilaw", price: "£19.99", description: "Lamb Stewed in Mixed Vegetables, Seasoned with Saffron and Paired with Fragrant Afghan Rice" },
       { name: "Afghan Pilav", price: "£11.99", description: "Slow Cooked Lamb Simmered in a Savoury and Comforting Broth, accompanied by Flavourful Sauce Made with Aromatic Spices, Blended Herbs and Special Saffron Sauce" },
-      { name: "Hojra Special Grilled Sea Bass", price: "£18.99", description: "Grilled Seabass Fillet with Salad & Rice" },
+      { name: "Hojra Special Grilled Sea Bass", price: "£18.99", description: "Grilled Seabass Fillet with Salad & Rice", tag: "Signature" },
       { name: "Hojra Special Fried Sea Bass", price: "£18.99", description: "Full Size Sea Bass Fry Style, Side Dishes Beans & Rice" },
       { name: "Mahi Pilaw", price: "£17.99", description: "Fresh Fillet of Sea Bass Harmonised with Lemon, Saffron, Herbs & Spices, Served inside Saffron and Herbs Rice" },
     ],
   },
   {
     title: "Karahi",
+    subtitle: "Peshawari Wok",
     items: [
       { name: "Nahan Mandi Karahi (½ / 1 / 1.5kg)", price: "£15.99 / £26.99 / £38.95", description: "Freshly cooked with Fresh Onions, Oil. Served with Naan & Rice" },
       { name: "Full Chicken Karahi", price: "£24.99 / £28.99", description: "Freshly cooked and specially spiced karahi & chicken, blended with spices sauce" },
@@ -186,8 +89,9 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Kebabs",
+    subtitle: "Charcoal Grill",
     items: [
-      { name: "Hojra Afghan Kebabs", price: "£17.99", description: "Lamb Tikka, Naan, Lamb Kebab with Salad & Chutney" },
+      { name: "Hojra Afghan Kebabs", price: "£17.99", description: "Lamb Tikka, Naan, Lamb Kebab with Salad & Chutney", tag: "Signature" },
       { name: "Shami Kebab", price: "£18.99", description: "Minced Meat Kebabs, Fried Onions, Spices Over Charcoal" },
       { name: "Lamb Tikka", price: "£15.99", description: "Marinated Lamb Tikka with Small Naan & Salad" },
       { name: "Chicken Tikka", price: "£15.99", description: "Marinated Chicken Tikka with Small Naan & Salad" },
@@ -200,6 +104,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Kebab & Rice",
+    subtitle: "Grill & Pilau",
     items: [
       { name: "Chicken Kofta with Rice", price: "£16.99", description: "Marinated Chicken Kofta Grilled Over Charcoal" },
       { name: "Lamb Kofta with Rice", price: "£16.99", description: "Marinated Lamb Kofta Grilled Over Charcoal" },
@@ -211,6 +116,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Extra Skewer",
+    subtitle: "Add a Skewer",
     items: [
       { name: "1 Skewer Chicken Kofta (1 Pc)", price: "£6.99" },
       { name: "1 Skewer Chicken Tikka", price: "£6.99" },
@@ -221,6 +127,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Family Platters",
+    subtitle: "To Share",
     items: [
       { name: "Hojra Special Mixed Grill (Up to 2 Person)", price: "£45", description: "Lamb Chops, Naan, Salad & Chutney" },
       { name: "Family Mixed Grill (Up to 6 Person)", price: "£75", description: "1 Skewer Chopan Kebab, 1 Skewer Chicken Kofta, 1 Skewer Chicken Tikka, 1 Skewer Lamb Kofta, 2 Skewer Chapli Kebab" },
@@ -229,6 +136,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Side Order",
+    subtitle: "Rice & Breads",
     items: [
       { name: "Fries", price: "£3.99" },
       { name: "Plain Rice", price: "£3.99" },
@@ -241,6 +149,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Desserts",
+    subtitle: "Sweet Endings",
     items: [
       { name: "Baklava (2 Pcs)", price: "£4.99", description: "Layered Filo Pastry Filled With Chopped Nuts And Sweetened With Syrup" },
       { name: "Shiryakh", price: "£4.99", description: "A Traditional Afghan Frozen Dessert Hand Made With Milk, Cardamom, And Rosewater Topped With Pistachios And Almonds" },
@@ -250,6 +159,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Cold Drinks",
+    subtitle: "Lassi & Juice",
     items: [
       { name: "Soft Drink (Glass)", price: "£2.45", description: "Coca-Cola, Diet Coke, Sprite, Fanta Orange" },
       { name: "Sparkling Water (330ml)", price: "£1.99" },
@@ -266,6 +176,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Hot Drinks",
+    subtitle: "Chai & Coffee",
     items: [
       { name: "Black Tea", price: "£2.99" },
       { name: "Green Tea (Pot)", price: "£3.99" },
@@ -278,6 +189,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Milkshakes",
+    subtitle: "Blended",
     items: [
       { name: "Mango Milkshake (Glass)", price: "£5.99", description: "Mangoes Blended With Milk And Ice" },
       { name: "Oreo Milkshake (Glass)", price: "£5.99", description: "Oreo Biscuits Blended With Milk And Ice" },
@@ -286,6 +198,7 @@ export const fullMenu: FullMenuSection[] = [
   },
   {
     title: "Kids Meal",
+    subtitle: "Little Guests",
     items: [
       { name: "Chicken Nuggets (5 Pcs)", price: "£6.99", description: "Served with fries & soft drink" },
       { name: "Burger Fried Chicken Fillet", price: "£8.99", description: "Served with fries & soft drink" },

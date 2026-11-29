@@ -116,7 +116,7 @@ export default function ReservationDrawer({ open, onClose }: ReservationDrawerPr
               }}
             >
               <span style={{
-                fontFamily: "var(--font-serif)",
+                fontFamily: "var(--font-display)",
                 fontSize: "18px",
                 fontWeight: 500,
                 color: "var(--color-ink)",
@@ -487,7 +487,7 @@ export default function ReservationDrawer({ open, onClose }: ReservationDrawerPr
                     </div>
 
                     <h3 style={{
-                      fontFamily: "var(--font-serif)",
+                      fontFamily: "var(--font-display)",
                       fontSize: "clamp(28px, 4vw, 36px)",
                       fontWeight: 400,
                       color: "var(--color-ink)",
@@ -519,7 +519,7 @@ export default function ReservationDrawer({ open, onClose }: ReservationDrawerPr
                       textAlign: "left",
                     }}>
                       <p style={{
-                        fontFamily: "var(--font-serif)",
+                        fontFamily: "var(--font-display)",
                         fontSize: "22px",
                         fontWeight: 400,
                         color: "var(--color-ink)",

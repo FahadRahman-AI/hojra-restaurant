@@ -14,6 +14,14 @@ export function getLenis() {
 }
 
 export function useLenisGsap() {
+  // Late layout shifts (web fonts, images) move trigger positions — re-measure once they land.
+  useEffect(() => {
+    const refresh = () => ScrollTrigger.refresh();
+    document.fonts?.ready.then(refresh);
+    window.addEventListener("load", refresh);
+    return () => window.removeEventListener("load", refresh);
+  }, []);
+
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
