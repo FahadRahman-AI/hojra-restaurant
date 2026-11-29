@@ -218,6 +218,29 @@ html.lenis, html.lenis body { height: auto; }
 .tabular { font-variant-numeric: tabular-nums lining-nums; }
 }
 
+/* ─── Review ticket cards ───────────────────────────────────────── */
+.rv-notch {
+  --rv-ink: #1E1D1B;
+  --rv-ink-2: rgba(30, 29, 27, 0.55);
+  --rv-line: rgba(30, 29, 27, 0.2);
+  --rv-cut: 14px;
+  background-color: #EFE6DA;
+  clip-path: polygon(
+    var(--rv-cut) 0, calc(100% - var(--rv-cut)) 0, 100% var(--rv-cut),
+    100% calc(100% - var(--rv-cut)), calc(100% - var(--rv-cut)) 100%,
+    var(--rv-cut) 100%, 0 calc(100% - var(--rv-cut)), 0 var(--rv-cut)
+  );
+  transition: flex-grow 0.85s cubic-bezier(0.76, 0, 0.24, 1), background-color 0.5s ease;
+}
+.rv-notch.rv-open { background-color: #FF6B2C; }
+.rv-card:not(.rv-open):hover { background-color: #F6EEE3; }
+.rv-notch .rv-foot { background-color: #E6DCCD; border-top: 1px solid var(--rv-line); }
+.rv-notch.rv-open .rv-foot { background-color: #E35A26; }
+/* dotted paper texture behind the open card's photo, like the reference artboards */
+.rv-notch.rv-open { background-image: radial-gradient(rgba(30, 29, 27, 0.09) 1px, transparent 1.2px); background-size: 6px 6px; }
+.rv-scroll { scrollbar-width: thin; scrollbar-color: rgba(30, 29, 27, 0.35) transparent; }
+@media (prefers-reduced-motion: reduce) { .rv-notch { transition: none; } }
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
