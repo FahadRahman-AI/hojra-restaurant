@@ -46,7 +46,7 @@ export default function Craft() {
   const step = (dir: 1 | -1) => setI((v) => (v + dir + n) % n);
 
   return (
-    <section id="gallery" ref={ref} className="bg-white px-4 pb-[clamp(88px,10vw,140px)] md:px-8">
+    <section id="gallery" ref={ref} className="bg-white px-4 py-[clamp(88px,10vw,140px)] md:px-8">
       <div className="mx-auto grid max-w-[1320px] gap-12 md:grid-cols-12 md:gap-6">
         <div className="craft-copy flex flex-col items-start md:col-span-4 md:pt-[110px] md:pr-8">
           <span className="pill mb-8"><span className="dot" />01 Our Craft</span>
