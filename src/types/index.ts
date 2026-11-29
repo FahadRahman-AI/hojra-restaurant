@@ -1,19 +1,3 @@
-export interface MenuDish {
-  name: string;
-  description: string;
-  price: string;
-  tag?: string;
-  dietary?: ("V" | "VG" | "GF" | "DF")[];
-  pairing?: string;
-}
-
-export interface MenuCategory {
-  id: string;
-  label: string;
-  subtitle: string;
-  dishes: MenuDish[];
-}
-
 export interface DiningRoom {
   id: string;
   name: string;
