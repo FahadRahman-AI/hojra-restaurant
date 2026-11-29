@@ -320,3 +320,14 @@ T = np.where(cross & cross_v, np.minimum(t_cv, np.where(cross_h, t_ch, 1)), T)
 T = np.clip(T + (rng.random(T.shape).astype(np.float32) - 0.5) * 0.01, 0, 0.985)
 Image.fromarray((T * 255).astype(np.uint8), "L").save(OUT / "union-jack-time.png", optimize=True)
 print("union jack", FW, FH)
+
+# ─────────────────────────────────────────────────────────────────
+# 6. Static relief for devices without WebGL (cut-out colour map)
+# ─────────────────────────────────────────────────────────────────
+alb = np.asarray(Image.open(OUT / "terrain-albedo.jpg").convert("RGB"))
+msk = np.asarray(Image.open(OUT / "terrain-data.png").convert("RGB"))[..., 2]
+ys, xs = np.where(msk > 127)
+crop = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+rgba = np.dstack([alb[crop], msk[crop]])
+Image.fromarray(rgba, "RGBA").save(OUT / "terrain-fallback.webp", quality=82, method=6)
+print("fallback", rgba.shape[1], rgba.shape[0])

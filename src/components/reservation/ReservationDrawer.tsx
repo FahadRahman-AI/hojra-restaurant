@@ -58,7 +58,7 @@ function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string })
 }
 
 const inputCls =
-  "w-full rounded-xl border border-[var(--color-line-2)] bg-white px-3.5 py-3 text-[15px] text-[var(--color-ink)] outline-none transition-colors placeholder:text-[var(--color-ink-3)] focus:border-[var(--color-ink)]";
+  "w-full rounded-xl border border-[var(--color-line-2)] bg-white px-3.5 py-3 text-[16px] text-[var(--color-ink)] outline-none transition-colors placeholder:text-[var(--color-ink-3)] focus:border-[var(--color-ink)]";
 
 const chip = (active: boolean, disabled = false) =>
   `rounded-xl border text-[14px] font-medium transition-colors ${

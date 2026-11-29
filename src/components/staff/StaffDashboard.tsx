@@ -152,7 +152,7 @@ export default function StaffDashboard() {
             type="date"
             value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="h-10 rounded-full border border-[var(--color-line-2)] bg-white px-4 text-[14px] font-medium"
+            className="h-10 rounded-full border border-[var(--color-line-2)] bg-white px-4 text-[16px] font-medium md:text-[14px]"
             style={{ colorScheme: "light" }}
             aria-label="Date"
           />
@@ -196,7 +196,7 @@ export default function StaffDashboard() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name, phone, email or reference"
-            className="h-10 min-w-[260px] flex-1 rounded-full border border-[var(--color-line-2)] bg-white px-4 text-[14px] outline-none focus:border-[var(--color-ink)]"
+            className="h-10 min-w-0 flex-1 basis-[260px] rounded-full border border-[var(--color-line-2)] bg-white px-4 text-[16px] outline-none md:text-[14px] focus:border-[var(--color-ink)]"
           />
           <label className="flex items-center gap-2 text-[13.5px] text-[var(--color-ink-2)]">
             <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
@@ -299,7 +299,7 @@ function BookingRow({ r, onUpdate }: { r: Reservation; onUpdate: (id: string, p:
             className="mt-2 flex gap-2"
             onSubmit={async (e: FormEvent) => { e.preventDefault(); await onUpdate(r.id, { staffNote: note }); setEditingNote(false); }}
           >
-            <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Table 4, window seat" className="h-9 flex-1 rounded-lg border border-[var(--color-line-2)] px-3 text-[13px]" />
+            <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Table 4, window seat" className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--color-line-2)] px-3 text-[16px] md:text-[13px]" />
             <button className="btn btn-dark h-9 px-3 text-[12.5px]">Save</button>
             <button type="button" onClick={() => { setNote(r.staffNote ?? ""); setEditingNote(false); }} className="btn btn-light h-9 px-3 text-[12.5px]">Cancel</button>
           </form>
@@ -331,7 +331,7 @@ function NewBooking({ defaultDate, onClose, onCreated }: { defaultDate: string; 
   const [busy, setBusy] = useState(false);
   const slots = slotsForDate(f.date);
   const set = (k: keyof typeof f, v: string | number) => setF((p) => ({ ...p, [k]: v }));
-  const input = "w-full rounded-xl border border-[var(--color-line-2)] bg-white px-3 py-2.5 text-[14px] outline-none focus:border-[var(--color-ink)]";
+  const input = "w-full rounded-xl border border-[var(--color-line-2)] bg-white px-3 py-2.5 text-[16px] outline-none md:text-[14px] focus:border-[var(--color-ink)]";
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

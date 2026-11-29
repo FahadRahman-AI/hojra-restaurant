@@ -48,8 +48,8 @@ export default function Craft() {
 
   return (
     <section id="gallery" ref={ref} className="bg-white px-4 py-[clamp(88px,10vw,140px)] md:px-8">
-      <div className="mx-auto grid max-w-[1320px] gap-12 md:grid-cols-12 md:gap-6">
-        <div className="craft-copy flex flex-col items-start md:col-span-4 md:pt-[110px] md:pr-8">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1fr)] gap-12 md:grid-cols-12 md:gap-6">
+        <div className="craft-copy flex min-w-0 flex-col items-start md:col-span-4 md:pt-[110px] md:pr-8">
           <span className="pill mb-8"><span className="dot" />01 Our Craft</span>
           <ScriptHeading className="mb-6 w-full max-w-[420px]" />
           <p className="t-body mb-10 max-w-[340px]">
@@ -59,10 +59,10 @@ export default function Craft() {
           <button onClick={() => scrollToId("menu")} className="btn btn-dark">Explore Menu</button>
         </div>
 
-        <div className="md:col-span-8">
+        <div className="min-w-0 md:col-span-8">
           <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-[1.25fr_1fr_1fr] md:items-start md:gap-3 md:overflow-visible md:px-0">
             {visible.map((s, k) => (
-              <figure key={`${s.src}-${k}`} className="craft-card w-[78vw] shrink-0 snap-start md:w-auto">
+              <figure key={`${s.src}-${k}`} className="craft-card w-[78%] shrink-0 snap-start md:w-auto">
                 <div className={`photo h-[380px] ${shapes[k]}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.src} alt={s.sub} loading="lazy" />

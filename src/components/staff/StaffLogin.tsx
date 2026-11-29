@@ -38,7 +38,7 @@ export default function StaffLogin() {
           autoFocus
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mb-4 w-full rounded-xl border border-[var(--color-line-2)] bg-white px-3.5 py-3 text-[15px] outline-none focus:border-[var(--color-ink)]"
+          className="mb-4 w-full rounded-xl border border-[var(--color-line-2)] bg-white px-3.5 py-3 text-[16px] outline-none focus:border-[var(--color-ink)]"
         />
         {error && <p role="alert" className="mb-4 text-[13.5px] text-[#8A2B17]">{error}</p>}
         <button type="submit" disabled={busy || !password} className="btn btn-dark w-full disabled:opacity-50">

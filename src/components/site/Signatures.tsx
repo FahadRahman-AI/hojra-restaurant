@@ -181,7 +181,8 @@ export default function Signatures({ onReserve }: { onReserve: () => void }) {
     });
 
     // ease the drift down while someone is looking at a card
-    const slow = () => gsap.to(hover, { v: 0.25, duration: 0.6, overwrite: true });
+    // touch "hover" has no matching leave, so only a real mouse slows the tape
+    const slow = (e: PointerEvent) => { if (e.pointerType === "mouse") gsap.to(hover, { v: 0.25, duration: 0.6, overwrite: true }); };
     const resume = () => gsap.to(hover, { v: 1, duration: 0.6, overwrite: true });
     viewport.addEventListener("pointerenter", slow);
     viewport.addEventListener("pointerleave", resume);

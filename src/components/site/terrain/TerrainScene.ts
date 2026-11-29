@@ -232,7 +232,7 @@ export class TerrainScene {
 
     // camera: high three-quarter view that lowers and orbits slightly as the user scrolls
     const narrow = this.camera.aspect < 1;
-    const dist = narrow ? 18.5 : 19.5;
+    const dist = narrow ? 14.5 : 19.5; // phones: frame the map tighter
     const tilt = 1.02 - s.scroll * 0.2 + this.pointer.y * 0.04;
     const yaw = -0.1 + s.scroll * 0.22 + this.pointer.x * 0.06;
     this.camera.position.set(Math.sin(yaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist, Math.cos(yaw) * Math.cos(tilt) * dist);
