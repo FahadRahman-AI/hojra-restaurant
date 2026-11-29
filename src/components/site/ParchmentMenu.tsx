@@ -31,7 +31,7 @@ export default function ParchmentMenu() {
           <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--color-sepia-2)]">
             Kabul · Peshawar · Lahore
           </p>
-          <h2 id="menu-title" style={{ fontFamily: "var(--font-serif)", fontWeight: 600, fontSize: "clamp(52px, 8vw, 104px)", lineHeight: 0.95, color: "#2F4B66" }}>
+          <h2 id="menu-title" className="t-script" style={{ fontSize: "clamp(72px, 11vw, 150px)", color: "#2F4B66" }}>
             The Menu
           </h2>
           <div className="mx-auto mt-6 h-px w-[120px] bg-[var(--color-sepia)]/40" />

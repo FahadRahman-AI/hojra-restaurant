@@ -111,19 +111,19 @@ export default function Reviews() {
   }, []);
 
   const header = (
-    <div className="mb-8 lg:mb-6">
+    <div className="mb-8 lg:mb-4">
       {/* dotted label rule */}
-      <div className="rv-rule mb-8 flex items-center gap-3 border-y border-white/20 py-2.5 lg:mb-6">
+      <div className="rv-rule mb-8 flex items-center gap-3 border-y border-[#F2E5C6]/20 py-2.5 lg:mb-3">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="none" stroke="currentColor" /></svg>
-        <span className="font-mono text-[12px] tracking-[0.04em] text-white/80">Reviews</span>
-        <span className="h-[6px] flex-1 bg-[radial-gradient(circle,rgba(255,255,255,0.45)_1px,transparent_1.5px)] bg-[length:6px_6px]" aria-hidden="true" />
-        <a href={reviewSummary.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[12.5px] text-white/80 hover:text-white">
-          <Stars n={5} className="text-[#FF7A3D]" />
-          <span className="tabular font-semibold text-white">{reviewSummary.rating}</span>
+        <span className="font-mono text-[12px] tracking-[0.04em] text-[#F2E5C6]/80">Reviews</span>
+        <span className="h-[6px] flex-1 bg-[radial-gradient(circle,rgba(242,229,198,0.45)_1px,transparent_1.5px)] bg-[length:6px_6px]" aria-hidden="true" />
+        <a href={reviewSummary.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[12.5px] text-[#F2E5C6]/80 hover:text-[#F2E5C6]">
+          <Stars n={5} className="text-[var(--color-saffron)]" />
+          <span className="tabular font-semibold text-[#F2E5C6]">{reviewSummary.rating}</span>
           <span>· {reviewSummary.count} {reviewSummary.source} reviews ↗</span>
         </a>
       </div>
-      <h2 id="reviews-title" className="t-h2 text-[#F1E7DA]" style={{ fontSize: "clamp(38px, 4.6vw, 72px)" }}>
+      <h2 id="reviews-title" className="t-script text-[#F2E5C6]" style={{ fontSize: "clamp(52px, 5.4vw, 84px)" }}>
         Loved in Hall Green.
       </h2>
     </div>
@@ -134,11 +134,11 @@ export default function Reviews() {
       id="reviews"
       ref={sectionRef}
       aria-labelledby="reviews-title"
-      className="relative overflow-hidden bg-[#1E1D1B] px-4 py-[clamp(72px,9vw,120px)] text-white md:px-8 lg:flex lg:h-[100svh] lg:min-h-[720px] lg:flex-col lg:justify-center lg:pb-8 lg:pt-[84px]"
+      className="relative overflow-hidden bg-[#2B2118] px-4 py-[clamp(72px,9vw,120px)] text-white md:px-8 lg:flex lg:h-[100svh] lg:min-h-[720px] lg:flex-col lg:justify-start lg:pb-6 lg:pt-[84px]"
       style={{
         // faint blueprint grid, as in the reference
         backgroundImage:
-          "linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)",
+          "linear-gradient(rgba(242,229,198,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(242,229,198,0.05) 1px, transparent 1px)",
         backgroundSize: "100% 72px, 120px 100%",
       }}
     >
@@ -146,7 +146,7 @@ export default function Reviews() {
         {header}
 
         {/* ── Desktop: opening cards ─────────────────────────────── */}
-        <div className="hidden h-[min(68vh,660px)] min-h-[500px] gap-2 lg:flex">
+        <div className="hidden h-[min(61vh,640px)] min-h-[460px] gap-2 lg:flex">
           {reviews.map((r, i) => {
             const open = i === active;
             return (
@@ -158,7 +158,7 @@ export default function Reviews() {
                 onPointerEnter={(e) => { if (e.pointerType === "mouse") setActive(i); }}
                 onFocus={() => setActive(i)}
                 onClick={() => setActive(i)}
-                className={`rv-card rv-notch group relative cursor-pointer overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[#FF7A3D] ${open ? "rv-open" : ""}`}
+                className={`rv-card rv-notch group relative cursor-pointer overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-saffron)] ${open ? "rv-open" : ""}`}
                 style={{ flexGrow: open ? 5.2 : 1, flexBasis: 0 }}
               >
                 {/* collapsed strip */}
@@ -170,7 +170,7 @@ export default function Reviews() {
                   >
                     {r.name}
                   </span>
-                  <Stars n={r.rating} className="text-[var(--rv-ink)]" />
+                  <Stars n={r.rating} className="text-[var(--rv-star)]" />
                 </div>
 
                 {/* open content — fixed width so text never reflows mid-animation */}
@@ -187,7 +187,7 @@ export default function Reviews() {
                     <ReviewBody r={r} />
                   </div>
                   <div className="rv-foot flex items-center justify-between px-6 py-4 text-[12.5px] text-[var(--rv-ink)]">
-                    <span className="flex items-center gap-3"><Stars n={r.rating} /> {r.month} · Google</span>
+                    <span className="flex items-center gap-3"><Stars n={r.rating} className="text-[var(--rv-star)]" /> {r.month} · Google</span>
                     <span className="flex flex-col gap-[3px]" aria-hidden="true">
                       {[0, 1, 2, 3].map((d) => <span key={d} className="h-[3px] w-[3px] rounded-full bg-[var(--rv-ink)]" />)}
                     </span>
@@ -213,7 +213,7 @@ export default function Reviews() {
                 >
                   <span>
                     <span className="block text-[19px] font-semibold tracking-[-0.02em] text-[var(--rv-ink)]" style={{ fontFamily: "var(--font-display)" }}>{r.name}</span>
-                    <Stars n={r.rating} className="mt-1 text-[var(--rv-ink)]" />
+                    <Stars n={r.rating} className="mt-1 text-[var(--rv-star)]" />
                   </span>
                   <span className="flex items-center gap-3">
                     <span className="font-mono text-[11px] text-[var(--rv-ink-2)]">{pad(i)}</span>
@@ -233,9 +233,9 @@ export default function Reviews() {
           })}
         </ul>
 
-        <p className="mt-6 text-[12px] text-white/45">
+        <p className="mt-4 text-[12px] text-[#F2E5C6]/50">
           Reviews and photos by Google users, shown as posted on our{" "}
-          <a href={reviewSummary.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-white/80">Google listing</a>.
+          <a href={reviewSummary.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#F2E5C6]/80">Google listing</a>.
         </p>
       </div>
     </section>

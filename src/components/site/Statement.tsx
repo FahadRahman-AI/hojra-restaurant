@@ -14,7 +14,7 @@ export default function Statement() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
       gsap.from(".st-line", {
-        yPercent: 100, duration: 1.1, stagger: 0.1, ease: "power4.out",
+        y: 36, opacity: 0, duration: 1.2, stagger: 0.15, ease: "power3.out",
         scrollTrigger: { trigger: ref.current, start: "top 75%", once: true },
       });
       gsap.from(".st-rule", {
@@ -62,9 +62,9 @@ export default function Statement() {
           </span>
         </div>
 
-        <h2 className="t-h2 text-center text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.35)]" style={{ fontSize: "clamp(36px, 6.4vw, 92px)" }}>
-          <span className="block overflow-hidden"><span className="st-line block">Recipes carried through</span></span>
-          <span className="block overflow-hidden md:pl-[18%]"><span className="st-line block">the Khyber Pass.</span></span>
+        <h2 className="t-script text-center text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.35)]" style={{ fontSize: "clamp(50px, 8.8vw, 132px)" }}>
+          <span className="block"><span className="st-line block">Recipes carried through</span></span>
+          <span className="block md:pl-[18%]"><span className="st-line block">the Khyber Pass.</span></span>
         </h2>
 
         {/* geometric accent divider */}

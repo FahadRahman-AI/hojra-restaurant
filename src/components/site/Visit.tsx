@@ -14,7 +14,7 @@ export default function Visit({ onReserve }: { onReserve: () => void }) {
         <div className="mb-12 grid items-end gap-8 md:grid-cols-12">
           <div className="md:col-span-7">
             <span className="pill mb-6"><span className="dot" />Visit &amp; Contact</span>
-            <h2 id="visit-title" className="t-h2 max-w-[760px]">Find us in Hall Green, Birmingham.</h2>
+            <h2 id="visit-title" className="t-script max-w-[780px]" style={{ fontSize: "clamp(48px, 7.2vw, 112px)" }}>Find us in Hall Green, Birmingham.</h2>
           </div>
           {/* brushed Union Jack, painted in stroke by stroke on scroll */}
           <div className="mx-auto w-full max-w-[420px] md:col-span-5 md:mr-0 md:max-w-[480px]">

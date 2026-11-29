@@ -205,7 +205,7 @@ export default function Signatures({ onReserve }: { onReserve: () => void }) {
       <div className="mx-auto max-w-[1320px]">
         <span className="pill mb-6"><span className="dot" />Signature Dishes &amp; Experience</span>
         <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <h2 id="sig-title" className="t-h2" style={{ fontSize: "clamp(40px, 6.4vw, 96px)" }}>Pick the Plate</h2>
+          <h2 id="sig-title" className="t-script" style={{ fontSize: "clamp(58px, 9vw, 136px)" }}>Pick the Plate</h2>
           <p className="t-body max-w-[300px]">
             Three ways to know Hojra: a platter from the grill, a pot from the Kabul kitchen, and a room of your own.
           </p>
