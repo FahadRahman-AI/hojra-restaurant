@@ -1,10 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { timeSlots, occasions } from "@/lib/content";
+import { businessInfo, occasions } from "@/lib/content";
 import { formatDate } from "@/lib/utils";
-import type { ReservationForm } from "@/types";
+import type { Availability } from "@/lib/reservations/types";
+
+/*
+  Guest booking flow — three steps, then a confirmation with a booking reference.
+    1. When     party size, date, and a live list of seating times (/api/availability)
+    2. Who      contact details and requests
+    3. Confirm  review → POST /api/reservations
+*/
 
 interface ReservationDrawerProps {
   open: boolean;
@@ -12,635 +19,377 @@ interface ReservationDrawerProps {
 }
 
 type Step = "when" | "who" | "confirm" | "success";
+const STEPS: { id: Exclude<Step, "success">; label: string }[] = [
+  { id: "when", label: "Date & time" },
+  { id: "who", label: "Your details" },
+  { id: "confirm", label: "Confirm" },
+];
 
-const emptyForm: ReservationForm = {
-  date: "",
-  time: "",
-  covers: "2",
-  occasion: "No special occasion",
-  firstName: "",
-  lastName: "",
-  email: "",
-  phone: "",
-  dietary: "",
-  notes: "",
+interface FormState {
+  covers: number | "large";
+  date: string;
+  time: string;
+  occasion: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  dietary: string;
+  notes: string;
+  website: string; // honeypot
+}
+
+const emptyForm: FormState = {
+  covers: 2, date: "", time: "", occasion: occasions[0],
+  firstName: "", lastName: "", email: "", phone: "", dietary: "", notes: "", website: "",
 };
 
-/* ── shared input styles ─────────────────────────────────────────── */
-const inputClass = "w-full bg-transparent outline-none transition-all duration-200";
-
-const inputSx: React.CSSProperties = {
-  fontFamily: "var(--font-sans)",
-  fontSize: "15px",
-  fontWeight: 300,
-  color: "var(--color-ink)",
-  borderBottom: "1px solid var(--color-border)",
-  padding: "14px 0",
-  display: "block",
-  width: "100%",
+const todayLocal = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-function FieldLabel({ children }: { children: React.ReactNode }) {
+function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
-    <p style={{
-      fontFamily: "var(--font-sans)",
-      fontSize: "10px",
-      letterSpacing: "0.18em",
-      textTransform: "uppercase",
-      color: "var(--color-ink-faint)",
-      fontWeight: 400,
-      marginBottom: "8px",
-    }}>
+    <label htmlFor={htmlFor} className="mb-2 block text-[12.5px] font-semibold text-[var(--color-ink)]">
       {children}
-    </p>
+    </label>
   );
 }
 
-function Field({ children }: { children: React.ReactNode }) {
-  return <div style={{ marginBottom: "36px" }}>{children}</div>;
-}
+const inputCls =
+  "w-full rounded-xl border border-[var(--color-line-2)] bg-white px-3.5 py-3 text-[15px] text-[var(--color-ink)] outline-none transition-colors placeholder:text-[var(--color-ink-3)] focus:border-[var(--color-ink)]";
+
+const chip = (active: boolean, disabled = false) =>
+  `rounded-xl border text-[14px] font-medium transition-colors ${
+    disabled
+      ? "cursor-not-allowed border-[var(--color-line)] bg-[var(--color-sunk)] text-[var(--color-ink-3)] line-through"
+      : active
+        ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+        : "border-[var(--color-line-2)] bg-white text-[var(--color-ink)] hover:border-[var(--color-ink)]"
+  }`;
 
 export default function ReservationDrawer({ open, onClose }: ReservationDrawerProps) {
   const [step, setStep] = useState<Step>("when");
-  const [form, setForm] = useState<ReservationForm>(emptyForm);
-  const [focused, setFocused] = useState<string | null>(null);
+  const [form, setForm] = useState<FormState>(emptyForm);
+  const [avail, setAvail] = useState<Availability | null>(null);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
+  const [slotsVersion, setSlotsVersion] = useState(0); // bump to re-fetch times
 
-  const set = (key: keyof ReservationForm, val: string) =>
-    setForm((p) => ({ ...p, [key]: val }));
+  const set = <K extends keyof FormState>(key: K, val: FormState[K]) => setForm((p) => ({ ...p, [key]: val }));
 
-  const reset = () => { setForm(emptyForm); setStep("when"); };
+  // fetch seating times whenever the date changes
+  useEffect(() => {
+    if (!form.date) { setAvail(null); return; }
+    let cancelled = false;
+    setLoadingSlots(true);
+    // note: errors are not cleared here, so a "that time just filled up" message
+    // stays visible while the refreshed times load
+    fetch(`/api/availability?date=${form.date}`)
+      .then(async (r) => {
+        const body = await r.json();
+        if (!r.ok) throw new Error(body?.error ?? "Couldn't load times");
+        return body as Availability;
+      })
+      .then((a) => {
+        if (cancelled) return;
+        setAvail(a);
+        // drop a previously chosen time that no longer fits
+        setForm((p) => (a.slots.some((s) => s.time === p.time && s.available) ? p : { ...p, time: "" }));
+      })
+      .catch((e: Error) => { if (!cancelled) { setAvail(null); setError(e.message); } })
+      .finally(() => { if (!cancelled) setLoadingSlots(false); });
+    return () => { cancelled = true; };
+  }, [form.date, slotsVersion]);
+
+  const coversNum = typeof form.covers === "number" ? form.covers : 0;
+  const slots = useMemo(
+    () => (avail?.slots ?? []).map((s) => ({ ...s, fits: s.available && s.remaining >= coversNum })),
+    [avail, coversNum],
+  );
+
+  const canNextWhen = form.covers !== "large" && !!form.date && !!form.time && !!avail?.open;
+  const canNextWho =
+    !!form.firstName.trim() && !!form.lastName.trim() &&
+    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim()) &&
+    form.phone.replace(/\D/g, "").length >= 7;
+
+  const reset = () => { setForm(emptyForm); setStep("when"); setAvail(null); setError(null); setReference(null); };
   const handleClose = () => { onClose(); setTimeout(reset, 600); };
-  const handleSubmit = (e: FormEvent) => { e.preventDefault(); setStep("success"); };
 
-  const canNextWhen = !!form.date && !!form.time;
-  const canNextWho  = !!form.firstName && !!form.lastName && !!form.email && !!form.phone;
+  const submit = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const r = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, covers: coversNum, occasion: form.occasion === occasions[0] ? "" : form.occasion }),
+      });
+      const body = await r.json();
+      if (!r.ok) {
+        setError(body?.error ?? "Something went wrong. Please try again.");
+        // the slot filled while the guest was typing — send them back to pick another
+        if (body?.code === "slot_full" || body?.code === "duplicate_booking") {
+          setStep("when");
+          setForm((p) => ({ ...p, time: "" }));
+          setSlotsVersion((v) => v + 1);
+        }
+        return;
+      }
+      setReference(body.reference);
+      setStep("success");
+    } catch {
+      setError("We couldn't reach the booking system. Please try again or call us.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-  const steps: Step[] = ["when", "who", "confirm"];
-  const stepIdx = steps.indexOf(step as Exclude<Step,"success">);
+  const stepIdx = STEPS.findIndex((s) => s.id === step);
 
   return (
     <AnimatePresence>
       {open && (
         <>
-          {/* Scrim */}
           <motion.div
-            className="fixed inset-0 z-[110]"
-            style={{ background: "rgba(28,28,26,0.45)" }}
+            className="fixed inset-0 z-[110] bg-black/45"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.35 }}
+            transition={{ duration: 0.3 }}
             onClick={handleClose}
           />
 
-          {/* Drawer */}
           <motion.aside
-            className="fixed top-0 right-0 bottom-0 z-[120] flex flex-col w-full overflow-hidden"
-            style={{
-              maxWidth: "480px",
-              background: "var(--color-cream)",
-              borderLeft: "1px solid var(--color-border)",
-            }}
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
-            aria-label="Reservation"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reserve a table"
+            className="fixed bottom-0 right-0 top-0 z-[120] flex w-full max-w-[500px] flex-col bg-[var(--color-canvas)] shadow-[-24px_0_60px_rgba(0,0,0,0.12)]"
+            initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
+            transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
+            data-lenis-prevent
           >
-            {/* ── Header ─────────────────────────────────────────── */}
-            <div
-              className="shrink-0 flex items-center justify-between"
-              style={{
-                height: "56px",
-                borderBottom: "1px solid var(--color-border)",
-                paddingLeft: "40px",
-                paddingRight: "24px",
-              }}
-            >
-              <span style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "18px",
-                fontWeight: 500,
-                color: "var(--color-ink)",
-                letterSpacing: "0.04em",
-              }}>
-                {step === "success" ? "You're booked." : "Reserve a Table"}
-              </span>
-
-              <button
-                onClick={handleClose}
-                className="transition-opacity hover:opacity-40"
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "11px",
-                  letterSpacing: "0.15em",
-                  textTransform: "uppercase",
-                  color: "var(--color-ink-faint)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-                aria-label="Close"
-              >
-                Close ×
-              </button>
+            {/* Header */}
+            <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-[var(--color-line)] px-6">
+              <h2 className="text-[18px] font-bold tracking-[-0.02em]" style={{ fontFamily: "var(--font-display)" }}>
+                {step === "success" ? "You're booked" : "Reserve a table"}
+              </h2>
+              <button onClick={handleClose} className="btn btn-light h-9 px-3.5 text-[13px]" aria-label="Close">Close</button>
             </div>
 
-            {/* ── Step progress ───────────────────────────────────── */}
+            {/* Progress */}
             {step !== "success" && (
-              <div style={{ paddingLeft: "40px", paddingRight: "40px", paddingTop: "28px", paddingBottom: "4px" }}>
-                <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
-                  {steps.map((s, i) => (
-                    <div
-                      key={s}
-                      style={{
-                        height: "1px",
-                        flex: 1,
-                        background: i <= stepIdx ? "var(--color-ink)" : "var(--color-border-mid)",
-                        transition: "background 0.4s ease",
-                      }}
-                    />
-                  ))}
-                </div>
-                <p style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "10px",
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--color-ink-faint)",
-                  fontWeight: 400,
-                }}>
-                  {step === "when"    && "Step 1 of 3 — Date & Time"}
-                  {step === "who"     && "Step 2 of 3 — Your Details"}
-                  {step === "confirm" && "Step 3 of 3 — Review & Confirm"}
-                </p>
-              </div>
+              <ol className="flex shrink-0 gap-2 px-6 pt-5" aria-label="Booking steps">
+                {STEPS.map((s, i) => (
+                  <li key={s.id} className="flex-1">
+                    <div className={`h-[3px] rounded-full ${i <= stepIdx ? "bg-[var(--color-ink)]" : "bg-[var(--color-line-2)]"}`} />
+                    <p className={`mt-2 text-[12px] ${i === stepIdx ? "font-semibold text-[var(--color-ink)]" : "text-[var(--color-ink-3)]"}`}>
+                      {i + 1}. {s.label}
+                    </p>
+                  </li>
+                ))}
+              </ol>
             )}
 
-            {/* ── Form body ───────────────────────────────────────── */}
-            <form
-              onSubmit={handleSubmit}
-              className="flex-1 overflow-y-auto"
-              style={{ padding: "40px 40px 0" }}
-            >
-              <AnimatePresence mode="wait">
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-6 pb-8 pt-6">
+              {error && (
+                <div role="alert" className="mb-5 rounded-xl border border-[#E7B3A8] bg-[#FBEDEA] px-4 py-3 text-[13.5px] text-[#8A2B17]">
+                  {error}
+                </div>
+              )}
 
-                {/* STEP 1 — WHEN */}
-                {step === "when" && (
-                  <motion.div
-                    key="when"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    {/* Guests */}
-                    <Field>
-                      <FieldLabel>Number of Guests</FieldLabel>
-                      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "4px" }}>
-                        {[1,2,3,4,5,6,7,8].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            onClick={() => set("covers", String(n))}
-                            style={{
-                              width: "42px",
-                              height: "42px",
-                              border: `1px solid ${form.covers === String(n) ? "var(--color-ink)" : "var(--color-border)"}`,
-                              background: form.covers === String(n) ? "var(--color-ink)" : "transparent",
-                              color: form.covers === String(n) ? "var(--color-cream)" : "var(--color-ink-mid)",
-                              fontFamily: "var(--font-sans)",
-                              fontSize: "14px",
-                              fontWeight: 400,
-                              borderRadius: "2px",
-                              cursor: "pointer",
-                              transition: "all 0.2s ease",
-                            }}
-                          >
-                            {n}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => set("covers", "10+")}
-                          style={{
-                            padding: "0 14px",
-                            height: "42px",
-                            border: `1px solid ${form.covers === "10+" ? "var(--color-ink)" : "var(--color-border)"}`,
-                            background: form.covers === "10+" ? "var(--color-ink)" : "transparent",
-                            color: form.covers === "10+" ? "var(--color-cream)" : "var(--color-ink-mid)",
-                            fontFamily: "var(--font-sans)",
-                            fontSize: "12px",
-                            fontWeight: 400,
-                            borderRadius: "2px",
-                            cursor: "pointer",
-                            transition: "all 0.2s ease",
-                          }}
-                        >
-                          10+
+              {step === "when" && (
+                <div className="flex flex-col gap-7">
+                  <div>
+                    <Label>Number of guests</Label>
+                    <div className="grid grid-cols-6 gap-2">
+                      {Array.from({ length: avail?.maxParty ?? 10 }, (_, i) => i + 1).map((n) => (
+                        <button key={n} type="button" onClick={() => set("covers", n)} className={`${chip(form.covers === n)} h-11`}>
+                          {n}
                         </button>
-                      </div>
-                      {form.covers === "10+" && (
-                        <p style={{
-                          fontFamily: "var(--font-sans)",
-                          fontSize: "12px",
-                          fontWeight: 300,
-                          color: "var(--color-gold)",
-                          marginTop: "10px",
-                        }}>
-                          For large parties, please call 0121 714 0438.
-                        </p>
-                      )}
-                    </Field>
-
-                    {/* Date */}
-                    <Field>
-                      <FieldLabel>Date</FieldLabel>
-                      <input
-                        type="date"
-                        value={form.date}
-                        onChange={(e) => set("date", e.target.value)}
-                        min={new Date().toISOString().split("T")[0]}
-                        required
-                        className={inputClass}
-                        style={{
-                          ...inputSx,
-                          borderBottomColor: focused === "date" ? "var(--color-ink)" : "var(--color-border)",
-                          colorScheme: "light",
-                        }}
-                        onFocus={() => setFocused("date")}
-                        onBlur={() => setFocused(null)}
-                      />
-                    </Field>
-
-                    {/* Time */}
-                    <Field>
-                      <FieldLabel>Preferred Time</FieldLabel>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginTop: "4px" }}>
-                        {timeSlots.map((t) => (
-                          <button
-                            key={t}
-                            type="button"
-                            onClick={() => set("time", t)}
-                            style={{
-                              padding: "11px 0",
-                              border: `1px solid ${form.time === t ? "var(--color-ink)" : "var(--color-border)"}`,
-                              background: form.time === t ? "var(--color-ink)" : "transparent",
-                              color: form.time === t ? "var(--color-cream)" : "var(--color-ink-mid)",
-                              fontFamily: "var(--font-sans)",
-                              fontSize: "12px",
-                              fontWeight: 300,
-                              borderRadius: "2px",
-                              cursor: "pointer",
-                              transition: "all 0.2s ease",
-                              letterSpacing: "0.04em",
-                            }}
-                          >
-                            {t}
-                          </button>
-                        ))}
-                      </div>
-                    </Field>
-
-                    {/* Occasion */}
-                    <Field>
-                      <FieldLabel>Occasion (optional)</FieldLabel>
-                      <select
-                        value={form.occasion}
-                        onChange={(e) => set("occasion", e.target.value)}
-                        className={inputClass}
-                        style={{ ...inputSx, colorScheme: "light" }}
-                      >
-                        {occasions.map((o) => <option key={o}>{o}</option>)}
-                      </select>
-                    </Field>
-                  </motion.div>
-                )}
-
-                {/* STEP 2 — WHO */}
-                {step === "who" && (
-                  <motion.div
-                    key="who"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-                      <Field>
-                        <FieldLabel>First Name</FieldLabel>
-                        <input type="text" placeholder="James" value={form.firstName}
-                          onChange={(e) => set("firstName", e.target.value)} required
-                          className={inputClass}
-                          style={{ ...inputSx, borderBottomColor: focused === "first" ? "var(--color-ink)" : "var(--color-border)" }}
-                          onFocus={() => setFocused("first")} onBlur={() => setFocused(null)}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel>Last Name</FieldLabel>
-                        <input type="text" placeholder="Anderson" value={form.lastName}
-                          onChange={(e) => set("lastName", e.target.value)} required
-                          className={inputClass}
-                          style={{ ...inputSx, borderBottomColor: focused === "last" ? "var(--color-ink)" : "var(--color-border)" }}
-                          onFocus={() => setFocused("last")} onBlur={() => setFocused(null)}
-                        />
-                      </Field>
-                    </div>
-
-                    <Field>
-                      <FieldLabel>Email Address</FieldLabel>
-                      <input type="email" placeholder="james@example.com" value={form.email}
-                        onChange={(e) => set("email", e.target.value)} required
-                        className={inputClass}
-                        style={{ ...inputSx, borderBottomColor: focused === "email" ? "var(--color-ink)" : "var(--color-border)" }}
-                        onFocus={() => setFocused("email")} onBlur={() => setFocused(null)}
-                      />
-                    </Field>
-
-                    <Field>
-                      <FieldLabel>Phone Number</FieldLabel>
-                      <input type="tel" placeholder="+44 7700 900000" value={form.phone}
-                        onChange={(e) => set("phone", e.target.value)} required
-                        className={inputClass}
-                        style={{ ...inputSx, borderBottomColor: focused === "phone" ? "var(--color-ink)" : "var(--color-border)" }}
-                        onFocus={() => setFocused("phone")} onBlur={() => setFocused(null)}
-                      />
-                    </Field>
-
-                    <Field>
-                      <FieldLabel>Dietary Requirements (optional)</FieldLabel>
-                      <input type="text" placeholder="e.g. Gluten-free, nut allergy" value={form.dietary}
-                        onChange={(e) => set("dietary", e.target.value)}
-                        className={inputClass}
-                        style={{ ...inputSx, borderBottomColor: focused === "diet" ? "var(--color-ink)" : "var(--color-border)" }}
-                        onFocus={() => setFocused("diet")} onBlur={() => setFocused(null)}
-                      />
-                    </Field>
-
-                    <Field>
-                      <FieldLabel>Special Requests (optional)</FieldLabel>
-                      <textarea placeholder="Celebration message, preferred seating..." value={form.notes}
-                        onChange={(e) => set("notes", e.target.value)} rows={3}
-                        className={`${inputClass} resize-none`}
-                        style={{ ...inputSx, borderBottomColor: focused === "notes" ? "var(--color-ink)" : "var(--color-border)" }}
-                        onFocus={() => setFocused("notes")} onBlur={() => setFocused(null)}
-                      />
-                    </Field>
-                  </motion.div>
-                )}
-
-                {/* STEP 3 — CONFIRM */}
-                {step === "confirm" && (
-                  <motion.div
-                    key="confirm"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    {/* Summary card */}
-                    <div style={{
-                      background: "var(--color-cream-2)",
-                      border: "1px solid var(--color-border)",
-                      padding: "32px",
-                      marginBottom: "32px",
-                    }}>
-                      {[
-                        { label: "Date",     value: formatDate(form.date) },
-                        { label: "Time",     value: form.time },
-                        { label: "Guests",   value: `${form.covers} ${Number(form.covers) === 1 ? "cover" : "covers"}` },
-                        { label: "Occasion", value: form.occasion },
-                        { label: "Name",     value: `${form.firstName} ${form.lastName}` },
-                        { label: "Email",    value: form.email },
-                        { label: "Phone",    value: form.phone },
-                        ...(form.dietary ? [{ label: "Dietary", value: form.dietary }] : []),
-                        ...(form.notes   ? [{ label: "Notes",   value: form.notes   }] : []),
-                      ].map((row, i) => (
-                        <div
-                          key={row.label}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "baseline",
-                            gap: "16px",
-                            paddingTop: i === 0 ? 0 : "16px",
-                            paddingBottom: "16px",
-                            borderBottom: "1px solid var(--color-border)",
-                          }}
-                        >
-                          <span style={{
-                            fontFamily: "var(--font-sans)",
-                            fontSize: "10px",
-                            letterSpacing: "0.14em",
-                            textTransform: "uppercase",
-                            color: "var(--color-ink-faint)",
-                            fontWeight: 400,
-                            flexShrink: 0,
-                          }}>
-                            {row.label}
-                          </span>
-                          <span style={{
-                            fontFamily: "var(--font-sans)",
-                            fontSize: "14px",
-                            fontWeight: 300,
-                            color: "var(--color-ink)",
-                            textAlign: "right",
-                          }}>
-                            {row.value}
-                          </span>
-                        </div>
                       ))}
+                      <button type="button" onClick={() => set("covers", "large")} className={`${chip(form.covers === "large")} col-span-2 h-11`}>
+                        {(avail?.maxParty ?? 10) + 1}+
+                      </button>
                     </div>
-
-                    <p style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "12px",
-                      fontWeight: 300,
-                      color: "var(--color-ink-faint)",
-                      lineHeight: 1.8,
-                    }}>
-                      By confirming, you agree to our cancellation policy. We kindly ask for 24 hours&apos; notice should you need to cancel or amend.
-                    </p>
-                  </motion.div>
-                )}
-
-                {/* SUCCESS */}
-                {step === "success" && (
-                  <motion.div
-                    key="success"
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                    style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", paddingTop: "48px" }}
-                  >
-                    {/* Check mark */}
-                    <div style={{
-                      width: "56px",
-                      height: "56px",
-                      border: "1px solid var(--color-border)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      marginBottom: "32px",
-                    }}>
-                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M3 10l5 5 9-9" stroke="var(--color-gold)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-
-                    <h3 style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: "clamp(28px, 4vw, 36px)",
-                      fontWeight: 400,
-                      color: "var(--color-ink)",
-                      letterSpacing: "-0.01em",
-                      marginBottom: "16px",
-                    }}>
-                      Reservation Confirmed
-                    </h3>
-
-                    <p style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "14px",
-                      fontWeight: 300,
-                      color: "var(--color-ink-mid)",
-                      lineHeight: 1.85,
-                      maxWidth: "300px",
-                      marginBottom: "40px",
-                    }}>
-                      We look forward to welcoming you, {form.firstName}. A confirmation has been sent to {form.email}.
-                    </p>
-
-                    {/* Booking summary */}
-                    <div style={{
-                      width: "100%",
-                      background: "var(--color-cream-2)",
-                      border: "1px solid var(--color-border)",
-                      padding: "28px 32px",
-                      marginBottom: "40px",
-                      textAlign: "left",
-                    }}>
-                      <p style={{
-                        fontFamily: "var(--font-display)",
-                        fontSize: "22px",
-                        fontWeight: 400,
-                        color: "var(--color-ink)",
-                        marginBottom: "8px",
-                      }}>
-                        {formatDate(form.date)}
+                    {form.covers === "large" && (
+                      <p className="mt-3 rounded-xl bg-white px-4 py-3 text-[13.5px] text-[var(--color-ink-2)]">
+                        For larger groups please call us on{" "}
+                        <a href={businessInfo.phoneHref} className="font-semibold text-[var(--color-ink)] underline">{businessInfo.phoneDisplay}</a>{" "}
+                        so we can arrange your table.
                       </p>
-                      <p style={{
-                        fontFamily: "var(--font-sans)",
-                        fontSize: "12px",
-                        fontWeight: 300,
-                        color: "var(--color-ink-faint)",
-                        letterSpacing: "0.12em",
-                        textTransform: "uppercase",
-                      }}>
-                        {form.time} · {form.covers} {Number(form.covers) === 1 ? "Cover" : "Covers"}
-                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="res-date">Date</Label>
+                    <input
+                      id="res-date"
+                      type="date"
+                      value={form.date}
+                      min={todayLocal()}
+                      onChange={(e) => { setError(null); set("date", e.target.value); }}
+                      className={inputCls}
+                      style={{ colorScheme: "light" }}
+                    />
+                    {form.date && <p className="mt-2 text-[12.5px] text-[var(--color-ink-2)]">{formatDate(form.date)}</p>}
+                  </div>
+
+                  <div>
+                    <Label>Time</Label>
+                    {!form.date && <p className="text-[13.5px] text-[var(--color-ink-3)]">Choose a date to see available times.</p>}
+                    {form.date && loadingSlots && <p className="text-[13.5px] text-[var(--color-ink-3)]">Checking availability…</p>}
+                    {form.date && !loadingSlots && avail && !avail.open && (
+                      <p className="rounded-xl bg-white px-4 py-3 text-[13.5px] text-[var(--color-ink-2)]">{avail.reason}</p>
+                    )}
+                    {form.date && !loadingSlots && avail?.open && (
+                      <>
+                        <div className="grid grid-cols-4 gap-2">
+                          {slots.map((s) => (
+                            <button
+                              key={s.time}
+                              type="button"
+                              disabled={!s.fits}
+                              onClick={() => set("time", s.time)}
+                              className={`${chip(form.time === s.time, !s.fits)} h-11 tabular`}
+                              aria-label={s.fits ? `${s.time}` : `${s.time}, fully booked`}
+                            >
+                              {s.time}
+                            </button>
+                          ))}
+                        </div>
+                        {slots.every((s) => !s.fits) && (
+                          <p className="mt-3 text-[13.5px] text-[var(--color-ink-2)]">
+                            We&apos;re fully booked for {coversNum} on this date. Try another day or call {businessInfo.phoneDisplay}.
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="res-occasion">Occasion (optional)</Label>
+                    <select id="res-occasion" value={form.occasion} onChange={(e) => set("occasion", e.target.value)} className={inputCls}>
+                      {occasions.map((o) => <option key={o}>{o}</option>)}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {step === "who" && (
+                <div className="flex flex-col gap-5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="res-first">First name</Label>
+                      <input id="res-first" autoComplete="given-name" value={form.firstName} onChange={(e) => set("firstName", e.target.value)} className={inputCls} />
                     </div>
+                    <div>
+                      <Label htmlFor="res-last">Last name</Label>
+                      <input id="res-last" autoComplete="family-name" value={form.lastName} onChange={(e) => set("lastName", e.target.value)} className={inputCls} />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="res-email">Email</Label>
+                    <input id="res-email" type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} className={inputCls} />
+                  </div>
+                  <div>
+                    <Label htmlFor="res-phone">Phone</Label>
+                    <input id="res-phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} className={inputCls} />
+                  </div>
+                  <div>
+                    <Label htmlFor="res-diet">Dietary requirements (optional)</Label>
+                    <input id="res-diet" placeholder="e.g. nut allergy, vegetarian" value={form.dietary} onChange={(e) => set("dietary", e.target.value)} className={inputCls} />
+                  </div>
+                  <div>
+                    <Label htmlFor="res-notes">Special requests (optional)</Label>
+                    <textarea id="res-notes" rows={3} placeholder="High chair, floor seating, a birthday…" value={form.notes} onChange={(e) => set("notes", e.target.value)} className={`${inputCls} resize-none`} />
+                  </div>
+                  {/* honeypot — hidden from people, tempting to bots */}
+                  <input
+                    type="text" tabIndex={-1} autoComplete="off" aria-hidden="true"
+                    value={form.website} onChange={(e) => set("website", e.target.value)}
+                    className="absolute left-[-9999px] h-0 w-0 opacity-0"
+                  />
+                </div>
+              )}
 
-                    <button
-                      type="button"
-                      onClick={handleClose}
-                      className="transition-opacity hover:opacity-50"
-                      style={{
-                        fontFamily: "var(--font-sans)",
-                        fontSize: "11px",
-                        letterSpacing: "0.15em",
-                        textTransform: "uppercase",
-                        color: "var(--color-ink-faint)",
-                        textDecoration: "underline",
-                        textUnderlineOffset: "4px",
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Close
-                    </button>
-                  </motion.div>
-                )}
+              {step === "confirm" && (
+                <div>
+                  <dl className="card divide-y divide-[var(--color-line)] px-5">
+                    {[
+                      ["Date", formatDate(form.date)],
+                      ["Time", form.time],
+                      ["Guests", `${coversNum} ${coversNum === 1 ? "guest" : "guests"}`],
+                      ...(form.occasion !== occasions[0] ? [["Occasion", form.occasion]] : []),
+                      ["Name", `${form.firstName} ${form.lastName}`],
+                      ["Email", form.email],
+                      ["Phone", form.phone],
+                      ...(form.dietary ? [["Dietary", form.dietary]] : []),
+                      ...(form.notes ? [["Requests", form.notes]] : []),
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex justify-between gap-6 py-3.5">
+                        <dt className="text-[13px] text-[var(--color-ink-2)]">{k}</dt>
+                        <dd className="text-right text-[14px] font-semibold">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-5 text-[12.5px] leading-[1.6] text-[var(--color-ink-2)]">
+                    Need to change or cancel? Call us on {businessInfo.phoneDisplay} — we kindly ask for 24 hours&apos; notice.
+                    {" "}{businessInfo.serviceCharge}
+                  </p>
+                </div>
+              )}
 
-              </AnimatePresence>
-            </form>
+              {step === "success" && (
+                <div className="flex flex-col items-center pt-8 text-center">
+                  <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-ink)]">
+                    <svg width="22" height="22" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M4 10.5l4 4 8-9" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                  <h3 className="t-h3 mb-2">Table reserved</h3>
+                  <p className="t-body mb-8 max-w-[320px]">
+                    Thank you, {form.firstName}. We look forward to welcoming you to Hojra.
+                  </p>
+                  <div className="card mb-6 w-full p-6 text-left">
+                    <p className="t-label mb-1">Booking reference</p>
+                    <p className="tabular mb-5 text-[28px] font-bold tracking-[0.02em]" style={{ fontFamily: "var(--font-display)" }}>{reference}</p>
+                    <p className="text-[15px] font-semibold">{formatDate(form.date)}</p>
+                    <p className="text-[14px] text-[var(--color-ink-2)]">{form.time} · {coversNum} {coversNum === 1 ? "guest" : "guests"}</p>
+                  </div>
+                  <p className="mb-8 text-[13px] text-[var(--color-ink-2)]">
+                    Please keep your reference. To change or cancel, call {businessInfo.phoneDisplay}.
+                  </p>
+                  <button type="button" onClick={handleClose} className="btn btn-dark">Done</button>
+                </div>
+              )}
+            </div>
 
-            {/* ── Footer actions ──────────────────────────────────── */}
+            {/* Footer */}
             {step !== "success" && (
-              <div
-                className="shrink-0 flex justify-between items-center"
-                style={{
-                  borderTop: "1px solid var(--color-border)",
-                  padding: "20px 40px",
-                  marginTop: "auto",
-                }}
-              >
+              <div className="flex shrink-0 items-center justify-between border-t border-[var(--color-line)] bg-white px-6 py-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (step === "who")     setStep("when");
-                    if (step === "confirm") setStep("who");
-                  }}
-                  className="transition-opacity hover:opacity-40"
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "11px",
-                    letterSpacing: "0.14em",
-                    textTransform: "uppercase",
-                    color: "var(--color-ink-faint)",
-                    visibility: step === "when" ? "hidden" : "visible",
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
+                  onClick={() => { setError(null); setStep(step === "confirm" ? "who" : "when"); }}
+                  className={`btn btn-light ${step === "when" ? "invisible" : ""}`}
                 >
-                  ← Back
+                  Back
                 </button>
-
                 {step === "confirm" ? (
-                  <button
-                    type="button"
-                    onClick={handleSubmit as unknown as React.MouseEventHandler}
-                    style={{
-                      background: "var(--color-ink)",
-                      color: "var(--color-cream)",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "11px",
-                      letterSpacing: "0.15em",
-                      textTransform: "uppercase",
-                      fontWeight: 400,
-                      padding: "12px 28px",
-                      borderRadius: "2px",
-                      border: "none",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Confirm Reservation →
+                  <button type="button" onClick={submit} disabled={submitting} className="btn btn-dark disabled:opacity-60">
+                    {submitting ? "Booking…" : "Confirm booking"}
                   </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (step === "when" && canNextWhen) setStep("who");
-                      if (step === "who"  && canNextWho)  setStep("confirm");
-                    }}
                     disabled={step === "when" ? !canNextWhen : !canNextWho}
-                    style={{
-                      background: "var(--color-ink)",
-                      color: "var(--color-cream)",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "11px",
-                      letterSpacing: "0.15em",
-                      textTransform: "uppercase",
-                      fontWeight: 400,
-                      padding: "12px 28px",
-                      borderRadius: "2px",
-                      border: "none",
-                      cursor: "pointer",
-                      opacity: (step === "when" ? canNextWhen : canNextWho) ? 1 : 0.3,
-                      transition: "opacity 0.2s ease",
-                    }}
+                    onClick={() => { setError(null); setStep(step === "when" ? "who" : "confirm"); }}
+                    className="btn btn-dark disabled:cursor-not-allowed disabled:opacity-30"
                   >
-                    Continue →
+                    Continue
                   </button>
                 )}
               </div>

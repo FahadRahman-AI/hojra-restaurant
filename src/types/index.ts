@@ -13,16 +13,3 @@ export interface PressQuote {
   publication: string;
   year: string;
 }
-
-export interface ReservationForm {
-  date: string;
-  time: string;
-  covers: string;
-  occasion: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  dietary: string;
-  notes: string;
-}

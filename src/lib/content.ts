@@ -279,11 +279,6 @@ export const openingHours = [
   { day: "Sunday",    lunch: "13:00–21:00",  dinner: null },
 ];
 
-export const timeSlots = [
-  "12:00", "12:30", "13:00", "13:30",
-  "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00",
-];
-
 export const occasions = [
   "No special occasion",
   "Birthday",
