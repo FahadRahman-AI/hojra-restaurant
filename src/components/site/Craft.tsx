@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { scrollToId } from "@/lib/scroll";
+import ScriptHeading from "./ScriptHeading";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -35,7 +36,7 @@ export default function Craft() {
         y: 60, opacity: 0, duration: 1, stagger: 0.12, ease: "power3.out",
         scrollTrigger: { trigger: ref.current, start: "top 72%", once: true },
       });
-      gsap.from(".craft-copy > *", {
+      gsap.from(".craft-copy > *:not(h3)", {
         y: 20, opacity: 0, duration: 0.8, stagger: 0.08, ease: "power3.out",
         scrollTrigger: { trigger: ref.current, start: "top 72%", once: true },
       });
@@ -50,9 +51,7 @@ export default function Craft() {
       <div className="mx-auto grid max-w-[1320px] gap-12 md:grid-cols-12 md:gap-6">
         <div className="craft-copy flex flex-col items-start md:col-span-4 md:pt-[110px] md:pr-8">
           <span className="pill mb-8"><span className="dot" />01 Our Craft</span>
-          <h3 className="t-h3 mb-4" style={{ fontSize: "clamp(30px, 3vw, 42px)" }}>
-            Not your everyday curry house
-          </h3>
+          <ScriptHeading className="mb-6 w-full max-w-[420px]" />
           <p className="t-body mb-10 max-w-[340px]">
             Lamb slow-cooked in clay, pilau finished with almonds and raisins, kebabs turned by hand over
             charcoal. Served in rooms dressed like a home in Kabul.
